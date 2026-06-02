@@ -1,0 +1,167 @@
+﻿@page "/advancedtodo"
+@rendermode InteractiveServer
+@inject IJSRuntime JS
+
+@using System.Text.Json
+@using Advanced_TODO_list.Models
+@using MudBlazor
+
+<MudPaper Class="pa-4">
+
+    <MudText Typo="Typo.h4">
+        Advanced TODO List
+    </MudText>
+
+    <MudDivider Class="my-3" />
+
+    <MudTextField Label="New List Name"
+                  @bind-Value="newListName" />
+
+    <MudButton Color="Color.Primary"
+               Variant="Variant.Filled"
+               OnClick="AddList">
+        Create List
+    </MudButton>
+
+    <MudDivider Class="my-3" />
+
+    <MudButton OnClick="@(() => filter = "All")">
+        All
+    </MudButton>
+
+    <MudButton OnClick="@(() => filter = "Completed")">
+        Completed
+    </MudButton>
+
+    <MudButton OnClick="@(() => filter = "Active")">
+        Active
+    </MudButton>
+
+    <MudDivider Class="my-3" />
+
+    @foreach (var list in TodoLists)
+    {
+        <MudCard Class="pa-3 mb-3">
+
+            <MudText Typo="Typo.h5">
+                @list.Name
+            </MudText>
+
+            @foreach (var item in GetFilteredItems(list))
+            {
+                <MudCheckBox @bind-Value="item.IsCompleted"
+                             Label="@item.Text" />
+            }
+
+            <MudTextField Label="New Task"
+                          @bind-Value="newTaskText" />
+
+            <MudButton OnClick="(() => AddTask(list))">
+                Add Task
+            </MudButton>
+
+        </MudCard>
+    }
+
+    <MudDivider Class="my-3" />
+
+    <MudButton Color="Color.Success"
+               OnClick="ExportLists">
+        Export
+    </MudButton>
+
+    <MudButton Color="Color.Info"
+               OnClick="ImportSample">
+        Import Sample
+    </MudButton>
+
+    <MudText Class="mt-3">
+        @ExportedJson
+    </MudText>
+
+</MudPaper>
+
+@code {
+
+    private List<TodoList> TodoLists = new();
+
+    private string newListName = "";
+    private string newTaskText = "";
+
+    private string filter = "All";
+
+    private string ExportedJson = "";
+
+    private void AddList()
+    {
+        if (!string.IsNullOrWhiteSpace(newListName))
+        {
+            TodoLists.Add(
+                new TodoList
+                {
+                    Name = newListName
+                });
+
+            newListName = "";
+        }
+    }
+
+    private void AddTask(TodoList list)
+    {
+        if (!string.IsNullOrWhiteSpace(newTaskText))
+        {
+            list.Items.Add(
+                new TodoItem
+                {
+                    Text = newTaskText
+                });
+
+            newTaskText = "";
+        }
+    }
+
+    private IEnumerable<TodoItem> GetFilteredItems(TodoList list)
+    {
+        return filter switch
+        {
+            "Completed" =>
+                list.Items.Where(x => x.IsCompleted),
+
+            "Active" =>
+                list.Items.Where(x => !x.IsCompleted),
+
+            _ =>
+                list.Items
+        };
+    }
+
+    private void ExportLists()
+    {
+        ExportedJson =
+            JsonSerializer.Serialize(
+                TodoLists,
+                new JsonSerializerOptions
+                {
+                    WriteIndented = true
+                });
+    }
+
+    private void ImportSample()
+    {
+        TodoLists =
+        [
+            new TodoList
+            {
+                Name = "Imported List",
+                Items =
+                [
+                    new TodoItem
+                    {
+                        Text = "Imported Task",
+                        IsCompleted = false
+                    }
+                ]
+            }
+        ];
+    }
+}
